@@ -121,7 +121,7 @@ func sendAuthority(ctx context.Context, tx pgx.Tx, task, mailbox, org, worker uu
 	var lane string
 	var allowed bool
 	err := tx.QueryRow(ctx, `SELECT t.task_type, ea.status='active' AND ea.organization_id=$3 AND ea.provider::text=$5
-	 AND o.risk_state<>'suspended'
+	 AND o.risk_state<>'suspended' AND `+partnerLaneSQL("ea", "t.task_type::text")+`
 	 AND (NOT ea.send_recovery_hold OR ($6 AND ea.send_recovery_reason='unknown' AND ea.send_recovery_task_id=t.id))
 	 AND (ea.send_cooldown_until IS NULL OR ea.send_cooldown_until<=NOW())
 	 AND ea.worker_id=$4 AND NOT `+instanceExecutedSQL("ea.id")+`
@@ -248,6 +248,9 @@ func (r *taskRepository) ReserveOutbound(ctx context.Context, in OutboundReserva
 			return uuid.Nil, err
 		}
 		if err = checkMailboxSendingPlan(ctx, tx, in.TaskID, in.MailboxID); err != nil {
+			return uuid.Nil, err
+		}
+		if err = checkPartnerDailyCap(ctx, tx, in.TaskID, in.MailboxID); err != nil {
 			return uuid.Nil, err
 		}
 	}
@@ -632,8 +635,22 @@ func (r *taskRepository) releaseOutbound(ctx context.Context, task, mailbox, wor
 			 ON CONFLICT(task_id) DO UPDATE SET title=EXCLUDED.title,message=EXCLUDED.message`, task, reason.Error()); err != nil {
 				return "", err
 			}
-			metadata := map[string]any{"level": "error", "code": SendAdmissionCode(reason), "contact_id": contact.String(), "sequence_id": sequence.String(), "account_id": mailbox.String(), "task_id": task.String(), "error": reason.Error(), "will_retry": true}
-			if _, err = tx.Exec(ctx, `INSERT INTO campaign_logs(campaign_id,event_type,message,metadata) VALUES($1,'email_failed',$2,$3)`, c, "Send admission denied before worker execution, will retry: "+reason.Error(), metadata); err != nil {
+			code := SendAdmissionCode(reason)
+			metadata := map[string]any{"level": "error", "code": code, "contact_id": contact.String(), "sequence_id": sequence.String(), "account_id": mailbox.String(), "task_id": task.String(), "error": reason.Error(), "will_retry": true}
+			eventType, msg := "email_failed", models.AdmissionDeniedLogPrefix+", will retry: "+reason.Error()
+			// Nothing left Warmbly and the send is retried, so a postponement is not something to act on.
+			var recipient string
+			if err = tx.QueryRow(ctx, `SELECT email FROM contacts WHERE id=$1`, contact).Scan(&recipient); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+				return "", err
+			}
+			if recipient == "" {
+				recipient = "the recipient"
+			}
+			if deferred, ok := models.AdmissionDeferredMessage(recipient, code); ok {
+				eventType, msg = "email_deferred", deferred
+				metadata["level"] = "info"
+			}
+			if _, err = tx.Exec(ctx, `INSERT INTO campaign_logs(campaign_id,event_type,message,metadata) VALUES($1,$2,$3,$4)`, c, eventType, msg, metadata); err != nil {
 				return "", err
 			}
 		}

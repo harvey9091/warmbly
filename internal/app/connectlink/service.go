@@ -41,7 +41,8 @@ const (
 type Mailboxes interface {
 	OAuthAuthorizeURL(provider models.InboxProvider, state, verifier string) (string, *errx.Error)
 	OAuthCallbackOrigin(provider models.InboxProvider) (string, *errx.Error)
-	OAuthConnectWithCode(ctx context.Context, userID string, orgID *uuid.UUID, provider models.InboxProvider, code, verifier string) (*models.Email, *errx.Error)
+	// OAuthConnectWithCodeAs refuses any account but address ("" accepts any).
+	OAuthConnectWithCodeAs(ctx context.Context, userID string, orgID *uuid.UUID, provider models.InboxProvider, code, verifier, address string) (*models.Email, *errx.Error)
 	OnboardSMTPIMAP(ctx context.Context, userID string, orgID *uuid.UUID, data *models.NewSMTPIMAPAccount) (*models.Email, *errx.Error)
 	BulkUpdateTags(ctx context.Context, orgID string, emailIDs, addTags, removeTags []uuid.UUID) (int, *errx.Error)
 	SetWarmupLifecycle(ctx context.Context, orgID, emailAccountID, action string) (*models.Email, *errx.Error)
@@ -83,11 +84,17 @@ type Deps struct {
 	// BaseURL is the origin a workspace's connect pages are served on; nil is the shared portal address.
 	BaseURL func(ctx context.Context, orgID uuid.UUID) string
 	Now     func() time.Time
+	// Vendors connects an inbox vendor account a client names; nil leaves that way in off.
+	Vendors Vendors
 }
 
+// WireVendors turns on connecting an inbox vendor account from a link; the two services are built apart.
+func (s *Service) WireVendors(v Vendors) { s.d.Vendors = v }
+
 type Service struct {
-	d      Deps
-	states stateStore
+	d       Deps
+	states  stateStore
+	partner PartnerLinks
 }
 
 func New(d Deps) *Service {
@@ -284,8 +291,11 @@ func (s *Service) Page(ctx context.Context, link *models.ClientConnectLink) *for
 	if a, xerr := s.d.Workspaces.MailboxAllowance(ctx, orgID); xerr == nil && a != nil && !a.CanAdd(1) {
 		out.WorkspaceFull = true
 	}
-	if s.d.Captcha != nil && config.CaptchaProvider() != "none" && link.Allows(models.InboxProviderSMTPIMAP) {
+	if s.d.Captcha != nil && config.CaptchaProvider() != "none" && (link.Allows(models.InboxProviderSMTPIMAP) || link.Allows(models.ConnectLinkVendor)) {
 		out.CaptchaSiteKey = config.TurnstileSiteKey()
+	}
+	if link.Allows(models.ConnectLinkVendor) && s.d.Vendors != nil {
+		out.Vendors = s.vendorCatalog()
 	}
 	return out
 }
@@ -305,6 +315,8 @@ func (s *Service) providerAvailable(p models.InboxProvider) bool {
 	switch p {
 	case models.InboxProviderSMTPIMAP:
 		return true
+	case models.ConnectLinkVendor:
+		return s.d.Vendors != nil
 	case models.InboxProviderGoogle:
 		if !config.GoogleOAuthConnect() {
 			return false
@@ -417,6 +429,9 @@ func (s *Service) connect(ctx context.Context, link *models.ClientConnectLink, p
 		log.Warn().Str("link_id", link.ID.String()).Msg("connect link: mailbox connected but its use was not recorded")
 	}
 	s.applyDefaults(ctx, link, acc)
+	if s.partner != nil {
+		s.partner.Connected(ctx, link.ID, acc)
+	}
 	s.notifyCreator(ctx, link, actor, acc)
 	return &Result{Account: acc, Link: s.withStatus(link), ActorID: actor}, nil
 }

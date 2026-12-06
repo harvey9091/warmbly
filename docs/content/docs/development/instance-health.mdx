@@ -234,7 +234,7 @@ The transport is meant to deliver, and the relay did not accept a connection. Th
 
 ### mail_from_domain_mismatch
 
-Platform mail is sent from a domain that differs from the dashboard's. Mailbox providers may treat that as a mismatch. Only a problem if you did not intend them to differ.
+Platform mail is sent from a registered domain that differs from the dashboard's. Mailbox providers may treat that as a mismatch. Only a problem if you did not intend them to differ.
 
 ### login_code_demoted
 
@@ -294,7 +294,7 @@ Check the worker process is running, then check `ENCRYPTED_KEYS_BACKEND_URL` and
 
 ### tracking_domain_shares_brand
 
-`TRACKING_DOMAIN` is on the same registered domain as `APP_URL` or `API_PUBLIC_URL`. Every campaign's links and unsubscribe pages carry that host, so complaints against any one workspace can get it listed on a URL blocklist, and the listing reaches the domain that also serves your marketing site and your platform mail.
+`TRACKING_DOMAIN` is on the same registered domain as `APP_URL` or `API_PUBLIC_URL`. The registered domain is the name you bought plus its public suffix, so `track.example.co.uk` and `app.other.co.uk` are separate domains and pass. Every campaign's links and unsubscribe pages carry that host, so complaints against any one workspace can get it listed on a URL blocklist, and the listing reaches the domain that also serves your marketing site and your platform mail.
 
 Use a separate registered domain for tracking, and move workspaces onto their own verified tracking domains so their link reputation is theirs rather than shared.
 
@@ -316,12 +316,13 @@ The `schema_migrations` row is marked dirty. The backend applies migrations at b
 
 ### warmup_pools_missing
 
-Fewer than two warmup pools exist, so warmup cannot place a mailbox and every warmup task fails. Migration `000156` creates the free and premium pools on every instance and nothing else does; a data-only restore or a manual delete removes them, and the migration will not run a second time. Put them back under their fixed ids:
+Fewer than three warmup pools exist, so warmup cannot place every mailbox and the affected warmup tasks fail. Migrations `000156` and `000424` create the free, Regular and Premium pools on every instance and nothing else does; a data-only restore or a manual delete removes them, and the migrations will not run a second time. Put them back under their fixed ids (`premium` is the Regular pool and `top` the Premium pool):
 
 ```sql
 INSERT INTO warmup_pools (id, pool_type, name)
 VALUES ('77777777-aaaa-0000-0000-000000000001', 'free', 'Free warmup pool'),
-       ('77777777-aaaa-0000-0000-000000000002', 'premium', 'Premium warmup pool')
+       ('77777777-aaaa-0000-0000-000000000002', 'premium', 'Regular warmup pool'),
+       ('77777777-aaaa-0000-0000-000000000003', 'top', 'Premium warmup pool')
 ON CONFLICT (id) DO NOTHING;
 ```
 

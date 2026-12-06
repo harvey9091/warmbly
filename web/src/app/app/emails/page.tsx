@@ -45,13 +45,16 @@ import BulkWarmupDialog from "@/components/app/emails/BulkWarmupDialog";
 import { warmupDaysLabel } from "@/lib/warmupSchedule";
 import BulkTagPopover from "@/components/app/emails/BulkTagPopover";
 import BulkSignatureDialog from "@/components/app/emails/BulkSignatureDialog";
+import BulkPhotoButton from "@/components/app/store/BulkPhotoButton";
 import MailboxImportsMenu from "@/components/app/emails/import/MailboxImportsMenu";
 import MailboxSourceChip from "@/components/app/emails/MailboxSourceChip";
+import { PartnerEnablementChip } from "@/components/app/emails/PartnerEnablement";
 import ProviderLogo from "@/components/app/emails/ProviderLogo";
 import SigninMigrationBanner, { SigninRetiringChip } from "@/components/app/emails/migration/SigninMigrationBanner";
 import SigninMigrationDialog from "@/components/app/emails/migration/SigninMigrationDialog";
 import { useSigninMigration } from "@/lib/api/hooks/app/emails/useMailboxGrants";
 import { mailboxBrand, mailboxSource } from "@/lib/mailboxSource";
+import { purchaseState } from "@/lib/buy/purchased";
 import type Tag from "@/lib/api/models/app/Tag";
 import type Inbox from "@/lib/api/models/app/emails/Inbox";
 import type AccountStatus from "@/lib/api/models/app/analytics/AccountStatus";
@@ -79,6 +82,7 @@ import {
     SendIcon,
     Settings2Icon,
     Trash2Icon,
+    CalendarXIcon,
     UnplugIcon,
     XIcon,
     type LucideIcon,
@@ -153,6 +157,12 @@ import type { AdvisorFinding } from "@/lib/api/models/app/advisor/Advisor";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn, labelInk } from "@/lib/utils";
 import { nextSlotLabel } from "@/lib/helper/nextSlot";
+import { AddAccountMenu, BuyMailboxesButton } from "@/components/app/store/BuyEntry";
+import { MailboxesOrdersLink } from "@/components/app/store/StoreLinks";
+import { addMailboxesCopy } from "@/components/app/store/addMailboxesCopy";
+import usePartnerManaged from "@/hooks/usePartnerManaged";
+import useWorkspaceWritable from "@/hooks/useWorkspaceWritable";
+import { useStoreEnabled } from "@/lib/api/hooks/app/store/useStore";
 
 export default function AddressesPage() {
     const p = useUserProfile();
@@ -201,6 +211,8 @@ export default function AddressesPage() {
     const { connected: cloudConnected, rowFor: cloudRowFor, unavailable: cloudUnavailable } = cloud;
     const authConfig = useAuthConfig();
     const authConfigLoading = authConfig.isLoading;
+    const storeOn = useStoreEnabled(canView).selling;
+    const emptyCopy = addMailboxesCopy({ partner: usePartnerManaged(), storeOn, writable: useWorkspaceWritable().writable });
 
     // One query for the whole surface; each row reads its own advice out of the
     // index rather than asking for it.
@@ -214,6 +226,8 @@ export default function AddressesPage() {
         [emailsData.emails],
     );
     const cloudChecking = authConfigLoading || cloud.loading || cloud.refreshing;
+    // A background refresh keeps the last answer on screen; only a first load has nothing to show yet.
+    const cloudInitial = authConfigLoading || cloud.loading;
     const cloudRemovalPending = cloudChecking || authConfig.isError || cloud.unavailable;
     const statuses = useAccountStatuses(visibleEmailIds, {
         enabled: !cloudChecking,
@@ -222,8 +236,8 @@ export default function AddressesPage() {
     // Coerce to an array defensively: a wrong-shape (non-array) response must
     // never reach a `for…of`, which would throw "{} is not iterable".
     const accountStatuses = useMemo(
-        () => (!cloudChecking && Array.isArray(statuses.data) ? statuses.data : []),
-        [cloudChecking, statuses.data],
+        () => (!cloudInitial && Array.isArray(statuses.data) ? statuses.data : []),
+        [cloudInitial, statuses.data],
     );
     const today = utcToday();
     const statusById = useMemo(() => {
@@ -250,7 +264,7 @@ export default function AddressesPage() {
         [warmupById, statusById, warmupSource],
     );
     const warmupCoverageUnknown = (emailsData.emails ?? []).some((box) => warmupUnknown(warmupFor(box)));
-    const statusChecking = emailsData.isLoading || cloudChecking || statuses.isLoading || statuses.isFetching;
+    const statusChecking = emailsData.isLoading || cloudInitial || statuses.isLoading || (cloudChecking && accountStatuses.length === 0 && visibleEmailIds.length > 0);
     const cloudStandingUnavailable = cloud.connected && (emailsData.emails ?? []).some((box) => {
         const row = cloud.rowFor(box.id);
         return row?.enrolled && !row.cloud?.health;
@@ -312,14 +326,22 @@ export default function AddressesPage() {
         // "access is revoked at the provider" over a selection containing an
         // Outlook mailbox would be untrue for that one, and Microsoft publishes
         // no way for us to remove a single app.
+        const boxOf = (id: string) => emailsData.emails?.find((e) => e.id === id);
+        // A purchase has no access of ours to revoke: a live one is kept, an ended one was already deleted.
         const providers = new Set(
-            selected.filter((id) => !cloud.rowFor(id)?.managed).map((id) => emailsData.emails?.find((e) => e.id === id)?.provider).filter(Boolean) as string[],
+            selected
+                .filter((id) => !cloud.rowFor(id)?.managed && !boxOf(id)?.purchased)
+                .map((id) => boxOf(id)?.provider)
+                .filter(Boolean) as string[],
         );
         const managedNote = selected.some((id) => cloud.rowFor(id)?.managed)
             ? "Cloud-managed mailboxes stop warmup sending and receiving, but their mailbox, sign-in and history stay on Cloud."
             : "";
+        const purchasedNote = selected.some((id) => { const b = boxOf(id); return !!b && purchaseState(b).kind === "live"; })
+            ? "Mailboxes bought through Warmbly are kept; cancel them under Subscription in their settings instead."
+            : "";
         confirm.show(
-            `Remove ${n} mailbox${n > 1 ? "es" : ""}? This deletes ${n > 1 ? "their" : "its"} imported mail and warmup history on this instance. ${managedNote} ${bulkRevocationNote(providers)} It cannot be undone. Switch ${n > 1 ? "them" : "it"} off instead to just stop sending.`,
+            `Remove ${n} mailbox${n > 1 ? "es" : ""}? This deletes ${n > 1 ? "their" : "its"} imported mail and warmup history on this instance. ${managedNote} ${purchasedNote} ${bulkRevocationNote(providers)} It cannot be undone. Switch ${n > 1 ? "them" : "it"} off instead to just stop sending.`,
             async () => {
                 setRemoving(true);
                 let failed: BulkMailboxResult[];
@@ -340,7 +362,13 @@ export default function AddressesPage() {
                     // mailbox is worth retrying, and "couldn't be removed"
                     // alone does not say so.
                     const reason = failed.length === 1 ? failed[0].message : undefined;
-                    toast.error(reason || `${failed.length} mailbox${failed.length > 1 ? "es" : ""} couldn't be removed`);
+                    const kept = failed.filter((r) => r.code === "purchased_mailbox").length;
+                    toast.error(
+                        reason ||
+                            (kept === failed.length
+                                ? `${kept} purchased mailboxes were kept. Cancel them under Subscription in their settings.`
+                                : `${failed.length} mailbox${failed.length > 1 ? "es" : ""} couldn't be removed`),
+                    );
                 } else toast.success(`Removed ${n} mailbox${n > 1 ? "es" : ""}`);
             },
         );
@@ -541,7 +569,7 @@ export default function AddressesPage() {
             const rowCloudUnavailable = cloudUnavailable || !!(cloudRow?.enrolled && !cloudRow.cloud?.health);
             const reported = statusById.get(box.id);
             const status = rowCloudUnavailable && reported?.health?.status === "healthy" && !reported.errors?.length ? undefined : reported;
-            const cloudStatusPending = cloudChecking || rowCloudUnavailable;
+            const cloudStatusPending = cloudInitial || rowCloudUnavailable;
             // Only a row with no status, or one still waiting on Cloud, shows pending; the rest skip the refetch's render.
             const statusPending = statusChecking && !inventoryUnavailable && !rowCloudUnavailable && !statusErrored && (!status || cloudStatusPending);
             return (
@@ -554,7 +582,7 @@ export default function AddressesPage() {
                     box={box}
                     tags={tags}
                     status={status}
-                    statusCurrent={!cloudChecking && !rowCloudUnavailable && currentStatusIds.has(box.id)}
+                    statusCurrent={!cloudInitial && !rowCloudUnavailable && currentStatusIds.has(box.id)}
                     lastReportedIssue={lastReportedIssues.get(box.id)}
                     statusPending={statusPending}
                     cloudStatusPending={cloudStatusPending}
@@ -571,7 +599,7 @@ export default function AddressesPage() {
                 />
             );
         },
-        [cloudConnected, cloudRowFor, cloudUnavailable, statusById, cloudChecking, statusChecking, inventoryUnavailable, statusErrored, warmupFor, rowActions, tags, currentStatusIds, lastReportedIssues, cloudRemovalPending, advisor, canWarmup, retiringDomain, openMigration, selectedSet, toggleSelected, openDetail],
+        [cloudConnected, cloudRowFor, cloudUnavailable, statusById, cloudInitial, statusChecking, inventoryUnavailable, statusErrored, warmupFor, rowActions, tags, currentStatusIds, lastReportedIssues, cloudRemovalPending, advisor, canWarmup, retiringDomain, openMigration, selectedSet, toggleSelected, openDetail],
     );
 
     if (!canView) {
@@ -594,15 +622,11 @@ export default function AddressesPage() {
                 <TopbarAction variant="ghost" href="/app/emails/domains" icon={<GlobeIcon className="w-3 h-3" />}>
                     <span className="sr-only sm:not-sr-only">Sending domains</span>
                 </TopbarAction>
-                <TopbarAction variant="ghost" onClick={() => setInviteOpen(true)} icon={<Link2Icon className="w-3 h-3" />}>
+                <MailboxesOrdersLink />
+                <TopbarAction writes variant="ghost" onClick={() => setInviteOpen(true)} icon={<Link2Icon className="w-3 h-3" />}>
                     <span className="sr-only sm:not-sr-only">Invite client to connect</span>
                 </TopbarAction>
-                <TopbarAction
-                    onClick={() => p?.setAddEmail(true)}
-                    icon={<PlusIcon className="w-3 h-3" />}
-                >
-                    Add account
-                </TopbarAction>
+                <AddAccountMenu onConnect={() => p?.setAddEmail(true)} />
             </PageTopbar>
 
             <AccountsTrendStrip warmup={warmupToday} filtered={!!query || !!tag} />
@@ -704,14 +728,21 @@ export default function AddressesPage() {
                     cloud.selfHosted || authConfigLoading ? (
                     <EmptyBlock
                         title="No email accounts yet"
-                        body="Connect your first mailbox to start warming up and sending campaigns."
+                        body={emptyCopy.body}
                         cta={
-                            <TopbarAction
-                                onClick={() => p?.setAddEmail(true)}
-                                icon={<PlusIcon className="w-3 h-3" />}
-                            >
-                                Add account
-                            </TopbarAction>
+                            <div className="flex flex-wrap items-center justify-center gap-2">
+                                <BuyMailboxesButton size="sm" />
+                                {emptyCopy.connectLabel && (
+                                    <TopbarAction
+                                        writes
+                                        variant={storeOn ? "ghost" : "primary"}
+                                        onClick={() => p?.setAddEmail(true)}
+                                        icon={<PlusIcon className="w-3 h-3" />}
+                                    >
+                                        {emptyCopy.connectLabel}
+                                    </TopbarAction>
+                                )}
+                            </div>
                         }
                     />
                     ) : null
@@ -818,6 +849,7 @@ export default function AddressesPage() {
                             </button>
                         )}
                         <BulkTagPopover ids={selected} />
+                        <BulkPhotoButton ids={selected} />
                         <button
                             type="button"
                             onClick={() => setBulkSignature(true)}
@@ -966,18 +998,23 @@ const MailboxRow = React.memo(function MailboxRow({
     const warmupPending = actions.warmupPending.has(box.id);
     // Switched off by its owner or the platform; a revoked one needs a reconnect instead.
     const switchedOff = box.status === "inactive";
+    // A purchase that ended has no mailbox left to switch back on.
+    const canSwitchOn = switchedOff && purchaseState(box).kind !== "cancelled";
 
     // Disconnecting is unrecoverable and takes the mailbox's stored mail with
     // it, so the prompt says that rather than "are you sure". What happens to
     // the connection differs by provider and the copy has to differ with it:
     // Google accepts a revocation, Microsoft publishes no way for us to remove
     // one app, so promising it for Outlook would be a promise we cannot keep.
+    const purchase = purchaseState(box);
     const askDisconnect = () => {
         if (cloudRemovalPending) return;
         confirm.show(
             cloud?.managed
                 ? `Disconnect ${box.email} from this instance and stop its Cloud warmup sending and receiving? Imported mail and history on this instance are deleted. Its mailbox, sign-in and history stay in your Warmbly Cloud workspace.`
-                : `Disconnect ${box.email}? This deletes its imported mail, warmup history and credentials. ${revocationNote(box.provider)} It cannot be undone. Switch the mailbox off instead to just stop sending.`,
+                : purchase.kind === "cancelled"
+                  ? `Disconnect ${box.email}? Its subscription ended and the mailbox was already deleted; this deletes its imported mail and warmup history here. It cannot be undone.`
+                  : `Disconnect ${box.email}? This deletes its imported mail, warmup history and credentials. ${revocationNote(box.provider)} It cannot be undone. Switch the mailbox off instead to just stop sending.`,
             async () => {
                 try {
                     await actions.remove(box.id);
@@ -1238,6 +1275,16 @@ const MailboxRow = React.memo(function MailboxRow({
                             ) : (
                                 <span className="truncate" title={source.title}>{source.label}</span>
                             )}
+                            <PartnerEnablementChip emailAccountId={box.id} />
+                            {purchase.kind === "cancelled" && (
+                                <span
+                                    title={purchase.on ? `Subscription ended ${purchase.on}` : "Subscription ended"}
+                                    className="inline-flex items-center gap-1 h-[18px] px-1.5 rounded-full border border-slate-200 bg-slate-50 text-slate-600 text-[10.5px] font-medium shrink-0"
+                                >
+                                    <CalendarXIcon className="w-2.5 h-2.5" />
+                                    Cancelled{purchase.on ? ` ${purchase.on}` : ""}
+                                </span>
+                            )}
                             {inCloud && (
                                 <span className={`inline-flex items-center gap-1 shrink-0 ${cloudPaused ? "text-amber-600" : "text-sky-600"}`}>
                                     <span className="text-slate-300">·</span>
@@ -1338,7 +1385,7 @@ const MailboxRow = React.memo(function MailboxRow({
                         </PopoverMenuTrigger>
                         <PopoverMenuContent minWidth={208}>
                             <PopoverMenuLabel>Warmup · {inCloud ? cloudLabel : box.status === "revoked" && !off ? "Needs reconnect" : switchedOff && !off ? "Mailbox off" : active ? "Active" : paused ? "Paused" : "Off"}</PopoverMenuLabel>
-                            {switchedOff && (
+                            {canSwitchOn && (
                                 <>
                                     <PopoverMenuItem onSelect={() => actions.switchOn(box.id, box.email)} icon={<PowerIcon className="w-3 h-3" />}>
                                         Switch the mailbox back on
@@ -1435,7 +1482,7 @@ const MailboxRow = React.memo(function MailboxRow({
                             <PopoverMenuItem onSelect={() => onOpen(box.id, "settings")} icon={<Settings2Icon className="w-3 h-3" />}>
                                 Mailbox settings
                             </PopoverMenuItem>
-                            {switchedOff && (
+                            {canSwitchOn && (
                                 <PopoverMenuItem onSelect={() => actions.switchOn(box.id, box.email)} icon={<PowerIcon className="w-3 h-3" />}>
                                     Switch back on
                                 </PopoverMenuItem>
@@ -1450,9 +1497,16 @@ const MailboxRow = React.memo(function MailboxRow({
                                 used to exist only behind the row checkboxes and the
                                 selection bar, which nobody finds when they want to
                                 delete one thing. */}
-                            <PopoverMenuItem danger disabled={cloudRemovalPending} onSelect={askDisconnect} icon={<Trash2Icon className="w-3 h-3" />}>
-                                Disconnect mailbox
-                            </PopoverMenuItem>
+                            {/* A purchase the workspace still pays for is cancelled in its settings, not disconnected. */}
+                            {purchase.kind === "live" ? (
+                                <PopoverMenuItem danger onSelect={() => onOpen(box.id, "settings")} icon={<CalendarXIcon className="w-3 h-3" />}>
+                                    Cancel subscription…
+                                </PopoverMenuItem>
+                            ) : (
+                                <PopoverMenuItem danger disabled={cloudRemovalPending} onSelect={askDisconnect} icon={<Trash2Icon className="w-3 h-3" />}>
+                                    Disconnect mailbox
+                                </PopoverMenuItem>
+                            )}
                         </PopoverMenuContent>
                     </PopoverMenu>
                 </div>
@@ -1674,7 +1728,12 @@ function MailboxStatusPill({ box, status, stale, historicalIssue, warmup, compac
 
     let problem: { label: string; text: string; Icon: LucideIcon; title: string } | null = null;
     if (box.status === "revoked") problem = { label: "Reconnect", text: "text-rose-600", Icon: UnplugIcon, title: "Access was revoked at the provider. Reconnect the mailbox to send and warm again." };
-    else if (box.status !== "active") problem = { label: "Off", text: "text-slate-500", Icon: CircleSlashIcon, title: `Switched off on this instance: campaign sending, local warmup and sync are stopped. ${warmup.source === "cloud" ? `Warmbly Cloud: ${warmupActivityLabel[warmup.activity]}.` : "Switch it back on from the row's menu or its Settings tab."}` };
+    else if (box.status !== "active") {
+        // Warmbly switches off a mailbox whose server stayed unreachable or refused its sign-in; say so rather than imply a person did.
+        const unreachable = status?.errors?.find((e) => e.error_code === "MAILBOX_UNREACHABLE" || e.error_code === "INVALID_CREDENTIALS");
+        const why = unreachable ? `${unreachable.message} ${unreachable.action_required ?? ""}`.trim() : "Switched off on this instance: campaign sending, local warmup and sync are stopped.";
+        problem = { label: "Off", text: "text-slate-500", Icon: CircleSlashIcon, title: `${why} ${warmup.source === "cloud" ? `Warmbly Cloud: ${warmupActivityLabel[warmup.activity]}.` : unreachable ? "" : "Switch it back on from the row's menu or its Settings tab."}`.trim() };
+    }
     else if (status?.send_pause) problem = { label: "Paused", text: "text-amber-600", Icon: PauseCircleIcon, title: sendPauseSummary(status.send_pause) };
     else if (error) {
         const title = error.action_required ? `${error.title}. ${error.action_required}` : error.title;

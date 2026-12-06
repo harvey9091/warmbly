@@ -7,6 +7,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/rs/zerolog/log"
@@ -185,6 +186,9 @@ type EmailService interface {
 	OAuthCallbackOrigin(provider models.InboxProvider) (string, *errx.Error)
 	OAuthConnectWithCode(ctx context.Context, userID string, orgID *uuid.UUID, provider models.InboxProvider, code, verifier string) (*models.Email, *errx.Error)
 	OAuthConnectWithCodeForAccount(ctx context.Context, userID string, orgID *uuid.UUID, provider models.InboxProvider, code, verifier string, accountID uuid.UUID) (*models.Email, *errx.Error)
+	// OAuthConnectWithCodeAs is OAuthConnectWithCode for one mailbox only: a sign-in as any other
+	// account is refused before anything is stored ("" accepts any account).
+	OAuthConnectWithCodeAs(ctx context.Context, userID string, orgID *uuid.UUID, provider models.InboxProvider, code, verifier, address string) (*models.Email, *errx.Error)
 	// OAuthAccessToken is a live access token for an OAuth mailbox, refreshed when near expiry.
 	OAuthAccessToken(ctx context.Context, accountID uuid.UUID) (*oauth2.Token, *errx.Error)
 	// LoadAccountOntoWorker assigns a worker if needed and ships the mailbox
@@ -205,12 +209,14 @@ type EmailService interface {
 	// StartWorkerReconciler periodically ensures every active mailbox is
 	// assigned to a worker and loaded onto it (blocks until ctx is cancelled).
 	StartWorkerReconciler(ctx context.Context, interval time.Duration)
-	// ReloadWorkerAccounts re-ships every active mailbox assigned to one
-	// worker, for a worker that just booted and holds none in memory.
-	ReloadWorkerAccounts(ctx context.Context, workerID uuid.UUID)
+	// RequestWorkerReload re-ships, in the background, every active mailbox assigned to a worker that just
+	// booted (full), or the named ones it reported missing. Requests for one worker never overlap.
+	RequestWorkerReload(workerID uuid.UUID, full bool, ids []uuid.UUID)
 }
 
 type emailService struct {
+	reloadMu           sync.Mutex
+	reloads            map[uuid.UUID]*workerReload
 	emailRepository    repository.EmailRepository
 	cipherService      cipher.CipherService
 	mailCreds          *mailcred.Sealer
@@ -228,6 +234,7 @@ type emailService struct {
 	syncState          repository.EmailSyncStateRepository
 	mailboxes          repository.MailboxRepository
 	syncBudget         SyncBudgetSource
+	fullCheck          fullCheckAllowances
 	seedScope          SeedScopeSource
 	// poolLink marks linked warmup-only mailboxes, which sync with no history.
 	poolLink repository.PoolLinkRepository
@@ -470,7 +477,7 @@ func (s *emailService) GetSyncState(ctx context.Context, orgID, emailID string) 
 	if xerr != nil {
 		return nil, models.SyncPolicy{}, nil, xerr
 	}
-	data, err := s.syncDataFor(ctx, acc.ID, true)
+	data, err := s.syncDataFor(ctx, acc.ID, acc.OrganizationID, true)
 	if err != nil {
 		log.Error().Err(err).Str("email_id", acc.ID.String()).Msg("sync state: policy lookup failed")
 		return nil, models.SyncPolicy{}, nil, errx.InternalError()
