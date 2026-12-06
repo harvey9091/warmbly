@@ -32,7 +32,8 @@ export default function ProfileSettingsPage() {
     const [lastName, setLastName] = React.useState(user.last_name ?? "");
     
     // Glassmorphism theme state
-    const theme = useAppStore((state) => state.theme);
+    const glassmorphismEnabled = useAppStore((state) => state.glassmorphismEnabled);
+    const setGlassmorphismEnabled = useAppStore((state) => state.setGlassmorphismEnabled);
     const glassBackground = useAppStore((state) => state.glassBackground);
     const setGlassBackground = useAppStore((state) => state.setGlassBackground);
     const glassBlurLevel = useAppStore((state) => state.glassBlurLevel);
@@ -153,9 +154,28 @@ export default function ProfileSettingsPage() {
                 description="System follows your device and switches with it. Saved in this browser."
             >
                 <ThemeCards />
-                
-                {/* Glassmorphism customization controls - only shown when Glassmorphism theme is selected */}
-                {theme === 'glassmorphism' && (
+
+                <div className="mt-4 flex items-center justify-between max-w-[600px] rounded-lg border border-slate-200 px-3 py-2.5">
+                    <div>
+                        <div className="text-[13px] font-medium text-slate-900">Glassmorphism</div>
+                        <div className="text-[12px] text-slate-500">Apply translucent glass surfaces over a backdrop image.</div>
+                    </div>
+                    <button
+                        type="button"
+                        role="switch"
+                        aria-checked={glassmorphismEnabled}
+                        aria-label="Toggle Glassmorphism"
+                        onClick={() => setGlassmorphismEnabled(!glassmorphismEnabled)}
+                        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2 ${glassmorphismEnabled ? 'bg-sky-600' : 'bg-slate-200'}`}
+                    >
+                        <span
+                            className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${glassmorphismEnabled ? 'translate-x-6' : 'translate-x-1'}`}
+                        />
+                    </button>
+                </div>
+
+                {/* Glassmorphism customization controls - only shown when Glassmorphism is enabled */}
+                {glassmorphismEnabled && (
                     <div className="mt-6 space-y-4">
                         <h3 className="text-sm font-medium text-slate-700">Glassmorphism Settings</h3>
                         

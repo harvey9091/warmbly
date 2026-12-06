@@ -12,7 +12,7 @@ const CHROME_COLOR: Record<ResolvedTheme, string> = { light: "#f5f6f8", dark: "#
 
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 
-export const isTheme = (v: unknown): v is Theme => v === "light" || v === "dark" || v === "system" || v === "glassmorphism";
+export const isTheme = (v: unknown): v is Theme => v === "light" || v === "dark" || v === "system";
 
 // Light until someone picks otherwise; "system" is an explicit choice.
 export const DEFAULT_THEME: Theme = "light";
