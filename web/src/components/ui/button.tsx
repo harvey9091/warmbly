@@ -9,15 +9,15 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "glass-button shadow-none hover:bg-white/25",
+        default: "bg-zinc-900 text-white shadow-none hover:bg-zinc-800",
         destructive:
           "bg-destructive text-white shadow-none hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60",
         outline:
-          "border border-border glass-button shadow-none hover:bg-white/25",
+          "border border-border bg-white shadow-none hover:bg-muted/50 hover:text-foreground",
         secondary:
-          "glass-button shadow-none hover:bg-white/25",
+          "bg-muted text-foreground shadow-none hover:bg-muted/80",
         ghost:
-          "glass-button hover:bg-white/25",
+          "hover:bg-muted/50 hover:text-foreground",
         link: "text-foreground underline-offset-4 hover:underline",
       },
       size: {
@@ -61,4 +61,4 @@ function Button({
   )
 }
 
-export { Button }
+export { Button, buttonVariants }

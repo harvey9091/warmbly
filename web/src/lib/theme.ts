@@ -168,3 +168,35 @@ export function applyTheme(resolved: ResolvedTheme, origin?: ThemeOrigin) {
     // Two frames: one for the new colours to compute, one to paint them.
     requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("theme-instant")));
 }
+
+export interface GlassmorphismOptions {
+    enabled: boolean;
+    background: "bg1" | "bg2";
+    blurLevel: number;
+    transparency: number;
+}
+
+/** Syncs glassmorphism root class and CSS custom properties without hardcoding light/dark surface colors in JS. */
+export function applyGlassmorphism({ enabled, background, blurLevel, transparency }: GlassmorphismOptions) {
+    if (typeof document === "undefined") return;
+    const root = document.documentElement;
+    root.classList.remove("glass-bg-1", "glass-bg-2");
+    if (!enabled) {
+        root.classList.remove("glassmorphism");
+        root.style.removeProperty("--glass-blur");
+        root.style.removeProperty("--glass-alpha");
+        return;
+    }
+
+    const blur = Math.min(32, Math.max(0, Number.isFinite(blurLevel) ? Math.round(blurLevel) : 14));
+    const pct = Math.min(85, Math.max(10, Number.isFinite(transparency) ? Math.round(transparency) : 35));
+    const alpha = ((100 - pct) / 100).toFixed(2);
+
+    root.classList.add("glassmorphism", background === "bg2" ? "glass-bg-2" : "glass-bg-1");
+    root.style.setProperty("--glass-blur", `${blur}px`);
+    root.style.setProperty("--glass-alpha", alpha);
+}
+
+export function clearGlassmorphism() {
+    applyGlassmorphism({ enabled: false, background: "bg1", blurLevel: 14, transparency: 35 });
+}

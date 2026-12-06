@@ -78,113 +78,59 @@
   --sidebar-ring: oklch(74.6% 0.16 232.661 / 0.5);
 }
 
-.glassmorphism {
-  --glass-background: rgba(255, 255, 255, 0.8);
-  --glass-card: rgba(255, 255, 255, 0.75);
-  --glass-popover: rgba(255, 255, 255, 0.85);
-  --glass-border: rgba(255, 255, 255, 0.2);
-  --glass-input: rgba(255, 255, 255, 0.7);
-  --glass-ring: rgba(255, 255, 255, 0.4);
-  --glass-shadow: rgba(0, 0, 0, 0.1);
-  --glass-backdrop-filter: blur(12px);
-  --glass-backdrop-filter-light: blur(12px);
-  --glass-backdrop-filter-dark: blur(16px);
+/* ── Glassmorphism ───────────────────────
+   Scoped strictly to html.glassmorphism so standard Light/Dark themes remain
+   untouched. JS sets only --glass-blur (px) and --glass-alpha (0.15..0.90),
+   while light and dark surface tints derive from those two variables here. */
+
+html.glassmorphism {
+  --glass-blur: 14px;
+  --glass-alpha: 0.65;
+  --backdrop-filter: blur(var(--glass-blur)) saturate(1.35);
 }
 
-/* Glassmorphism theme - dark mode */
-.glassmorphism.dark {
-  --glass-background: rgba(255, 255, 255, 0.15);
-  --glass-card: rgba(255, 255, 255, 0.2);
-  --glass-popover: rgba(255, 255, 255, 0.25);
-  --glass-border: rgba(255, 255, 255, 0.15);
-  --glass-input: rgba(255, 255, 255, 0.25);
-  --glass-ring: rgba(255, 255, 255, 0.35);
-  --glass-shadow: rgba(0, 0, 0, 0.25);
-}
-
-/* Glassmorphism theme - light mode */
-.glassmorphism:not(.dark) {
-  --background: var(--glass-background);
+html.glassmorphism:not(.dark) {
+  --glass-chrome: rgb(248 250 252 / var(--glass-alpha));
+  --glass-panel: rgb(255 255 255 / calc(var(--glass-alpha) * 0.94));
+  --glass-card: rgb(255 255 255 / clamp(0.18, calc(var(--glass-alpha) * 0.80), 0.90));
+  --glass-subtle: rgb(241 245 249 / clamp(0.14, calc(var(--glass-alpha) * 0.64), 0.84));
+  --glass-popover: rgb(255 255 255 / clamp(0.58, calc(var(--glass-alpha) + 0.16), 0.96));
+  --glass-input: rgb(255 255 255 / clamp(0.28, calc(var(--glass-alpha) * 0.78), 0.92));
+  --glass-border: rgb(15 23 42 / 0.10);
+  --glass-edge: rgb(255 255 255 / 0.65);
+  --glass-shadow: rgb(15 23 42 / 0.08);
+  --glass-active: rgb(255 255 255 / 0.56);
+  --background: var(--glass-panel);
   --card: var(--glass-card);
   --popover: var(--glass-popover);
+  --sidebar: var(--glass-chrome);
+  --muted: var(--glass-subtle);
+  --secondary: var(--glass-subtle);
   --border: var(--glass-border);
   --input: var(--glass-input);
-  --ring: var(--glass-ring);
-  --shadow: var(--glass-shadow);
-  --backdrop-filter: var(--glass-backdrop-filter-light);
 }
 
-/* Glassmorphism theme - dark mode */
-.glassmorphism.dark {
-  --background: var(--glass-background);
+html.glassmorphism.dark {
+  --glass-chrome: rgb(10 12 16 / var(--glass-alpha));
+  --glass-panel: rgb(17 18 22 / calc(var(--glass-alpha) * 0.94));
+  --glass-card: rgb(26 28 34 / clamp(0.20, calc(var(--glass-alpha) * 0.86), 0.92));
+  --glass-subtle: rgb(32 34 40 / clamp(0.18, calc(var(--glass-alpha) * 0.72), 0.86));
+  --glass-popover: rgb(24 26 32 / clamp(0.62, calc(var(--glass-alpha) + 0.18), 0.96));
+  --glass-input: rgb(28 30 36 / clamp(0.32, calc(var(--glass-alpha) * 0.82), 0.90));
+  --glass-border: rgb(255 255 255 / 0.12);
+  --glass-edge: rgb(255 255 255 / 0.08);
+  --glass-shadow: rgb(0 0 0 / 0.42);
+  --glass-active: rgb(255 255 255 / 0.12);
+  --background: var(--glass-panel);
   --card: var(--glass-card);
   --popover: var(--glass-popover);
+  --sidebar: var(--glass-chrome);
+  --muted: var(--glass-subtle);
+  --secondary: var(--glass-subtle);
   --border: var(--glass-border);
   --input: var(--glass-input);
-  --ring: var(--glass-ring);
-  --shadow: var(--glass-shadow);
-  --backdrop-filter: var(--glass-backdrop-filter-dark);
 }
 
-/* Glassmorphism UI components */
-.glass-card {
-  background-color: var(--card);
-  backdrop-filter: var(--backdrop-filter);
-  -webkit-backdrop-filter: var(--backdrop-filter);
-  border: 1px solid var(--border);
-  box-shadow: 0 4px 30px var(--shadow);
-}
-
-.glass-popover {
-  background-color: var(--popover);
-  backdrop-filter: var(--backdrop-filter);
-  -webkit-backdrop-filter: var(--backdrop-filter);
-  border: 1px solid var(--border);
-  box-shadow: 0 4px 30px var(--shadow);
-}
-
-.glass-dialog {
-  background-color: var(--popover);
-  backdrop-filter: var(--backdrop-filter);
-  -webkit-backdrop-filter: var(--backdrop-filter);
-  border: 1px solid var(--border);
-  box-shadow: 0 4px 30px var(--shadow);
-}
-
-.glass-sidebar {
-  background-color: var(--card);
-  backdrop-filter: var(--backdrop-filter);
-  -webkit-backdrop-filter: var(--backdrop-filter);
-  border-right: 1px solid var(--border);
-}
-
-.glass-header {
-  background-color: var(--card);
-  backdrop-filter: var(--backdrop-filter);
-  -webkit-backdrop-filter: var(--backdrop-filter);
-  border-bottom: 1px solid var(--border);
-}
-
-.glass-navigation {
-  background-color: var(--card);
-  backdrop-filter: var(--backdrop-filter);
-  -webkit-backdrop-filter: var(--backdrop-filter);
-  border-bottom: 1px solid var(--border);
-}
-
-.glass-dropdown {
-  background-color: var(--popover);
-  backdrop-filter: var(--backdrop-filter);
-  -webkit-backdrop-filter: var(--backdrop-filter);
-  border: 1px solid var(--border);
-  box-shadow: 0 4px 30px var(--shadow);
-}
-
-.glass-dialog-overlay {
-  background-color: rgba(0, 0, 0, 0.3);
-}
-
-/* Glassmorphism background images */
 .glass-bg-1 {
   background-image: url('/backdrops/bg1.png');
   background-size: cover;
@@ -201,27 +147,174 @@
   background-attachment: fixed;
 }
 
-/* Glassmorphism text contrast for readability */
-.glass-text {
-  color: var(--foreground);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+/* Keep body transparent so the z-0 backdrop shines cleanly without a milky veil. */
+html.glassmorphism body {
+  background-color: transparent;
 }
 
-/* Glassmorphism button styles */
-.glass-button {
-  background-color: rgba(255, 255, 255, 0.15);
+/* Top bar & primary navigation sidebars */
+html.glassmorphism .glass-header {
+  background-color: var(--glass-chrome);
   backdrop-filter: var(--backdrop-filter);
   -webkit-backdrop-filter: var(--backdrop-filter);
-  border: 1px solid var(--border);
-  color: var(--foreground);
+  border-bottom-color: var(--glass-border);
 }
 
-.glass-button:hover {
-  background-color: rgba(255, 255, 255, 0.25);
+html.glassmorphism .glass-sidebar {
+  background-color: var(--glass-chrome);
+  backdrop-filter: var(--backdrop-filter);
+  -webkit-backdrop-filter: var(--backdrop-filter);
+  border-right-color: var(--glass-border);
 }
 
-.glass-button:active {
-  background-color: rgba(255, 255, 255, 0.35);
+/* Main workspace frame & transparent inner <Page> so wb-panel blurs the backdrop directly */
+html.glassmorphism .wb-panel {
+  background-color: var(--glass-panel);
+  backdrop-filter: var(--backdrop-filter);
+  -webkit-backdrop-filter: var(--backdrop-filter);
+  border-color: var(--glass-border);
+  box-shadow: inset 0 1px 0 var(--glass-edge), 0 8px 32px var(--glass-shadow);
+}
+
+html.glassmorphism .wb-page {
+  background-color: transparent;
+}
+
+html.glassmorphism .wb-page .glass-header {
+  background-color: var(--glass-subtle);
+  backdrop-filter: var(--backdrop-filter);
+  -webkit-backdrop-filter: var(--backdrop-filter);
+  border-bottom-color: var(--glass-border);
+}
+
+/* Nested panels, cards, table wrappers, and secondary sidebars across pages */
+html.glassmorphism :is(
+  [class~="bg-white"],
+  [class~="bg-background"],
+  [class~="bg-card"],
+  [class~="bg-sidebar"]
+):not(:is(
+  .wb-panel, .wb-page, button, a,
+  [role="switch"], [role="switch"] *, input[type="checkbox"], input[type="radio"],
+  [data-floating], [data-slot="dialog-content"], [data-slot="alert-dialog-content"],
+  [data-slot="sheet-content"], [data-slot="popover-content"], [data-slot="dropdown-menu-content"],
+  [data-slot="dropdown-menu-sub-content"], [data-slot="select-content"], [data-slot="hover-card-content"],
+  [data-slot="command"], .wb-agent-panel,
+  .theme-light, .theme-light *, .theme-solid, .theme-solid *, .wf, .wf *
+)) {
+  background-color: var(--glass-card);
+  border-color: var(--glass-border);
+}
+
+html.glassmorphism :is(
+  [class~="bg-slate-50"],
+  [class~="bg-slate-50/50"],
+  [class~="bg-slate-50/80"],
+  [class~="bg-slate-100"],
+  [class~="bg-muted"],
+  [class~="bg-zinc-50"]
+):not(:is(
+  button, a, [role="switch"], [role="switch"] *,
+  .theme-light, .theme-light *, .theme-solid, .theme-solid *, .wf, .wf *
+)) {
+  background-color: var(--glass-subtle);
+  border-color: var(--glass-border);
+}
+
+html.glassmorphism :is(
+  [data-slot="card"],
+  .glass-card,
+  :is([class~="rounded-md"], [class~="rounded-lg"], [class~="rounded-xl"], [class~="rounded-2xl"], [class~="rounded-3xl"])[class~="border"]:is([class~="bg-white"], [class~="bg-card"])
+):not(:is(
+  .wb-panel, .wb-page, [data-floating],
+  [data-slot="dialog-content"], [data-slot="alert-dialog-content"], [data-slot="sheet-content"],
+  [data-slot="popover-content"], [data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"],
+  [data-slot="select-content"], [data-slot="hover-card-content"], .wb-agent-panel,
+  button, a, .theme-light, .theme-light *, .theme-solid, .theme-solid *, .wf, .wf *
+)) {
+  background-color: var(--glass-card);
+  backdrop-filter: var(--backdrop-filter);
+  -webkit-backdrop-filter: var(--backdrop-filter);
+  border-color: var(--glass-border);
+  box-shadow: inset 0 1px 0 var(--glass-edge), 0 4px 20px var(--glass-shadow);
+}
+
+/* Sticky table headers & secondary settings nav rail */
+html.glassmorphism thead[class*="sticky"],
+html.glassmorphism .wb-page > div > nav {
+  background-color: var(--glass-subtle);
+  backdrop-filter: var(--backdrop-filter);
+  -webkit-backdrop-filter: var(--backdrop-filter);
+  border-color: var(--glass-border);
+}
+
+/* Floating overlays: modals, drawers, dropdowns, popovers, selects, command palette, AI panel, toasts */
+html.glassmorphism :is(
+  [data-floating],
+  [data-slot="dialog-content"],
+  [data-slot="alert-dialog-content"],
+  [data-slot="sheet-content"],
+  [data-slot="popover-content"],
+  [data-slot="dropdown-menu-content"],
+  [data-slot="dropdown-menu-sub-content"],
+  [data-slot="select-content"],
+  [data-slot="hover-card-content"],
+  [role="dialog"],
+  [role="alertdialog"],
+  [role="menu"],
+  [role="listbox"],
+  .wb-agent-panel,
+  [data-rht-toaster] [class~="bg-white"]
+):not(:is(.theme-light, .theme-light *, .theme-solid, .theme-solid *, .wf, .wf *)) {
+  background-color: var(--glass-popover);
+  backdrop-filter: var(--backdrop-filter);
+  -webkit-backdrop-filter: var(--backdrop-filter);
+  border-color: var(--glass-border);
+  box-shadow: inset 0 1px 0 var(--glass-edge), 0 16px 40px -12px var(--glass-shadow);
+}
+
+html.glassmorphism [data-slot="dialog-content"] [data-slot="command"] {
+  background-color: transparent;
+}
+
+/* Form inputs & select triggers */
+html.glassmorphism :is(
+  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
+  textarea,
+  select,
+  [data-slot="select-trigger"]
+):not(:is(.theme-light *, .theme-solid *, .wf *)) {
+  background-color: var(--glass-input);
+  border-color: var(--glass-border);
+}
+
+/* Secondary / outline / ghost buttons & glass active nav chips */
+html.glassmorphism [data-slot="button"]:is([data-variant="outline"], [data-variant="secondary"]) {
+  background-color: var(--glass-input);
+  border-color: var(--glass-border);
+}
+html.glassmorphism [data-slot="button"]:is([data-variant="outline"], [data-variant="secondary"], [data-variant="ghost"]):hover {
+  background-color: var(--glass-active);
+}
+
+html.glassmorphism .wb-nav-active,
+html.glassmorphism .wb-page nav [class~="bg-slate-200/70"] {
+  background-color: var(--glass-active);
+  box-shadow: inset 0 1px 0 var(--glass-edge), 0 1px 3px var(--glass-shadow);
+}
+
+/* Etched glass hairlines & dividers */
+html.glassmorphism :is(
+  [class~="border-slate-200"],
+  [class~="border-slate-200/70"],
+  [class~="border-slate-200/60"],
+  [class~="border-slate-100"]
+):not(:is(.theme-light, .theme-light *, .theme-solid, .theme-solid *, .wf, .wf *)) {
+  border-color: var(--glass-border);
+}
+
+html.glassmorphism [class~="divide-slate-200/70"] > :not(:last-child) {
+  border-color: var(--glass-border);
 }
 
 

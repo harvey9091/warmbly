@@ -136,6 +136,27 @@ export interface UISlice {
   setUniboxContactRailOpen: (open: boolean) => void
 }
 
+// Glassmorphism bounds. Blur is px; transparency is % transparent (higher = more see-through).
+export const GLASS_BLUR_MIN = 0
+export const GLASS_BLUR_MAX = 32
+export const GLASS_BLUR_DEFAULT = 14
+export const GLASS_TRANSPARENCY_MIN = 10
+export const GLASS_TRANSPARENCY_MAX = 85
+export const GLASS_TRANSPARENCY_DEFAULT = 35
+
+export const clampGlassBlur = (v: unknown): number => {
+  if (typeof v !== 'number' || Number.isNaN(v)) return GLASS_BLUR_DEFAULT
+  return Math.min(GLASS_BLUR_MAX, Math.max(GLASS_BLUR_MIN, Math.round(v)))
+}
+
+export const clampGlassTransparency = (v: unknown): number => {
+  if (typeof v !== 'number' || Number.isNaN(v)) return GLASS_TRANSPARENCY_DEFAULT
+  return Math.min(GLASS_TRANSPARENCY_MAX, Math.max(GLASS_TRANSPARENCY_MIN, Math.round(v)))
+}
+
+export const sanitizeGlassBackground = (v: unknown): 'bg1' | 'bg2' =>
+  v === 'bg2' ? 'bg2' : 'bg1'
+
 // Rehydration bypasses the setter, so a stored value that is not a map of
 // booleans (older build, hand edit) falls back to everything expanded.
 export const sanitizeNavCollapsedSections = (v: unknown): Record<string, boolean> => {
@@ -220,8 +241,8 @@ export const createUISlice: StateCreator<UISlice, [], [], UISlice> = (set, get) 
   // Glassmorphism settings
   glassmorphismEnabled: false,
   glassBackground: "bg1",
-  glassBlurLevel: 12,
-  glassTransparency: 75,
+  glassBlurLevel: GLASS_BLUR_DEFAULT,
+  glassTransparency: GLASS_TRANSPARENCY_DEFAULT,
 
   // Modals
   tagsModalOpen: false,
@@ -299,12 +320,18 @@ export const createUISlice: StateCreator<UISlice, [], [], UISlice> = (set, get) 
   // Actions - Glassmorphism
   setGlassmorphismEnabled: (glassmorphismEnabled) =>
     set((state) => (state.glassmorphismEnabled === glassmorphismEnabled ? state : { glassmorphismEnabled })),
-  setGlassBackground: (glassBackground) =>
-    set((state) => (state.glassBackground === glassBackground ? state : { glassBackground })),
-  setGlassBlurLevel: (glassBlurLevel) =>
-    set((state) => (state.glassBlurLevel === glassBlurLevel ? state : { glassBlurLevel })),
-  setGlassTransparency: (glassTransparency) =>
-    set((state) => (state.glassTransparency === glassTransparency ? state : { glassTransparency })),
+  setGlassBackground: (glassBackground) => {
+    const next = sanitizeGlassBackground(glassBackground)
+    set((state) => (state.glassBackground === next ? state : { glassBackground: next }))
+  },
+  setGlassBlurLevel: (level) => {
+    const glassBlurLevel = clampGlassBlur(level)
+    set((state) => (state.glassBlurLevel === glassBlurLevel ? state : { glassBlurLevel }))
+  },
+  setGlassTransparency: (transparency) => {
+    const glassTransparency = clampGlassTransparency(transparency)
+    set((state) => (state.glassTransparency === glassTransparency ? state : { glassTransparency }))
+  },
 
   // Actions - Modals
   setTagsModalOpen: (tagsModalOpen) =>

@@ -29,7 +29,7 @@ const compact = new Intl.NumberFormat(undefined, { notation: "compact", maximumF
 
 export function AgencyHeader({ agency, agencies, onMenu }: { agency?: Agency; agencies: Agency[]; onMenu?: () => void }) {
     return (
-        <div className="h-14 flex items-center shrink-0">
+        <div className="h-14 flex items-center shrink-0 glass-header">
             {onMenu && (
                 <button
                     type="button"

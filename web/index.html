@@ -35,6 +35,20 @@
         meta.name = "theme-color";
         meta.content = dark ? "#070708" : "#f5f6f8";
         document.head.appendChild(meta);
+        if (window.location.pathname.indexOf("/app") === 0) {
+          try {
+            var raw = localStorage.getItem("warmbly-storage");
+            var s = raw && JSON.parse(raw).state;
+            if (s && s.glassmorphismEnabled) {
+              var bg = s.glassBackground === "bg2" ? "glass-bg-2" : "glass-bg-1";
+              var blur = typeof s.glassBlurLevel === "number" ? Math.min(32, Math.max(0, Math.round(s.glassBlurLevel))) : 14;
+              var tr = typeof s.glassTransparency === "number" ? Math.min(85, Math.max(10, Math.round(s.glassTransparency))) : 35;
+              root.classList.add("glassmorphism", bg);
+              root.style.setProperty("--glass-blur", blur + "px");
+              root.style.setProperty("--glass-alpha", ((100 - tr) / 100).toFixed(2));
+            }
+          } catch (e) {}
+        }
       })();
     </script>
     <style>

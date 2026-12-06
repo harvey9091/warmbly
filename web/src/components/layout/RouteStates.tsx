@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { captureException } from "@/lib/observability";
 import { canReloadForStaleChunk, isModuleLoadError, reloadForStaleChunk } from "@/lib/moduleLoadError";
 import { useAppStore } from "@/stores";
-import { SkyChrome } from "./SkyChrome";
+import { GlassBackground } from "./GlassBackground";
 import { BoundaryFallback } from "./ErrorBoundary";
 
 // Fixed widths, so the outline reads as real labels and never reshuffles between renders.
@@ -137,7 +137,7 @@ export function ShellSkeleton() {
     const collapsed = useAppStore((s) => s.navCollapsed);
     return (
         <div className="fixed inset-0 flex flex-col" role="status" aria-label="Loading">
-            <SkyChrome />
+            <GlassBackground />
             <div className="relative z-10 flex flex-col h-full">
                 <div className="h-14 flex items-center shrink-0">
                     <div className={cn("h-full flex items-center gap-2.5 shrink-0 pl-4 pr-3", collapsed ? "md:w-14 md:px-0 md:justify-center" : "md:w-64 md:px-5")}>

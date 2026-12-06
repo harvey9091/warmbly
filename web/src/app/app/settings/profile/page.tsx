@@ -16,7 +16,7 @@ import { useRegisterUnsaved } from "@/hooks/context/unsaved";
 import { PERSON_NAME_MAX, nameError, normalizeName } from "@/lib/displayName";
 import TimezonesSection from "./TimezonesSection";
 import { ThemeCards } from "@/components/app/theme/ThemePicker";
-import { useAppStore } from "@/stores";
+import { GlassmorphismControls } from "@/components/app/theme/GlassmorphismControls";
 
 // Header indicator priority when two autosaves share one SaveStatus.
 function combineStatus(a: AutosaveStatus, b: AutosaveStatus): AutosaveStatus {
@@ -30,16 +30,6 @@ export default function ProfileSettingsPage() {
     const { user } = useUserProfile();
     const [firstName, setFirstName] = React.useState(user.first_name ?? "");
     const [lastName, setLastName] = React.useState(user.last_name ?? "");
-    
-    // Glassmorphism theme state
-    const glassmorphismEnabled = useAppStore((state) => state.glassmorphismEnabled);
-    const setGlassmorphismEnabled = useAppStore((state) => state.setGlassmorphismEnabled);
-    const glassBackground = useAppStore((state) => state.glassBackground);
-    const setGlassBackground = useAppStore((state) => state.setGlassBackground);
-    const glassBlurLevel = useAppStore((state) => state.glassBlurLevel);
-    const setGlassBlurLevel = useAppStore((state) => state.setGlassBlurLevel);
-    const glassTransparency = useAppStore((state) => state.glassTransparency);
-    const setGlassTransparency = useAppStore((state) => state.setGlassTransparency);
 
     const uploadAvatar = useUploadUserAvatar();
     const removeAvatar = useDeleteUserAvatar();
@@ -155,99 +145,7 @@ export default function ProfileSettingsPage() {
             >
                 <ThemeCards />
 
-                <div className="mt-4 flex items-center justify-between max-w-[600px] rounded-lg border border-slate-200 px-3 py-2.5">
-                    <div>
-                        <div className="text-[13px] font-medium text-slate-900">Glassmorphism</div>
-                        <div className="text-[12px] text-slate-500">Apply translucent glass surfaces over a backdrop image.</div>
-                    </div>
-                    <button
-                        type="button"
-                        role="switch"
-                        aria-checked={glassmorphismEnabled}
-                        aria-label="Toggle Glassmorphism"
-                        onClick={() => setGlassmorphismEnabled(!glassmorphismEnabled)}
-                        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2 ${glassmorphismEnabled ? 'bg-sky-600' : 'bg-slate-200'}`}
-                    >
-                        <span
-                            className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${glassmorphismEnabled ? 'translate-x-6' : 'translate-x-1'}`}
-                        />
-                    </button>
-                </div>
-
-                {/* Glassmorphism customization controls - only shown when Glassmorphism is enabled */}
-                {glassmorphismEnabled && (
-                    <div className="mt-6 space-y-4">
-                        <h3 className="text-sm font-medium text-slate-700">Glassmorphism Settings</h3>
-                        
-                        <div>
-                            <label className="block text-xs font-medium text-slate-700 mb-1">Background Image</label>
-                            <div className="grid grid-cols-2 gap-2">
-                                <button
-                                    type="button"
-                                    onClick={() => setGlassBackground('bg1')}
-                                    className={`relative rounded-lg overflow-hidden border transition-colors ${glassBackground === 'bg1' ? 'border-sky-500 ring-2 ring-sky-100' : 'border-slate-200 hover:border-slate-300'}`}
-                                >
-                                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent"></div>
-                                    <div className="absolute bottom-0 left-0 right-0 p-2 text-white z-10">
-                                        <h4 className="text-xs font-medium">Background 1</h4>
-                                    </div>
-                                    <img 
-                                        src="/backdrops/bg1.png" 
-                                        alt="Background 1" 
-                                        className="w-full h-16 object-cover opacity-80"
-                                    />
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setGlassBackground('bg2')}
-                                    className={`relative rounded-lg overflow-hidden border transition-colors ${glassBackground === 'bg2' ? 'border-sky-500 ring-2 ring-sky-100' : 'border-slate-200 hover:border-slate-300'}`}
-                                >
-                                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent"></div>
-                                    <div className="absolute bottom-0 left-0 right-0 p-2 text-white z-10">
-                                        <h4 className="text-xs font-medium">Background 2</h4>
-                                    </div>
-                                    <img 
-                                        src="/backdrops/bg2.png" 
-                                        alt="Background 2" 
-                                        className="w-full h-16 object-cover opacity-80"
-                                    />
-                                </button>
-                            </div>
-                        </div>
-                        
-                        <div>
-                            <label className="block text-xs font-medium text-slate-700 mb-1">Backdrop Blur Level</label>
-                            <input
-                                type="range"
-                                min="8"
-                                max="24"
-                                value={glassBlurLevel}
-                                onChange={(e) => setGlassBlurLevel(parseInt(e.target.value))}
-                                className="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-sky-600"
-                            />
-                            <div className="flex justify-between text-xs text-slate-500 mt-1">
-                                <span>Subtle</span>
-                                <span>Strong</span>
-                            </div>
-                        </div>
-                        
-                        <div>
-                            <label className="block text-xs font-medium text-slate-700 mb-1">Transparency Level</label>
-                            <input
-                                type="range"
-                                min="40"
-                                max="90"
-                                value={glassTransparency}
-                                onChange={(e) => setGlassTransparency(parseInt(e.target.value))}
-                                className="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-sky-600"
-                            />
-                            <div className="flex justify-between text-xs text-slate-500 mt-1">
-                                <span>Opaque</span>
-                                <span>Transparent</span>
-                            </div>
-                        </div>
-                    </div>
-                )}
+                <GlassmorphismControls className="mt-4" />
             </Section>
 
             <TimezonesSection />

@@ -119,7 +119,7 @@ export function AgencyNav({ agency, open, onClose }: { agency: Agency; open: boo
             <aside
                 aria-label="Agency"
                 className={cn(
-                    "fixed inset-y-0 left-0 z-50 w-64 flex flex-col text-slate-900 bg-white shadow-2xl transition-transform duration-300 ease-out",
+                    "fixed inset-y-0 left-0 z-50 w-64 flex flex-col text-slate-900 bg-white glass-sidebar shadow-2xl transition-transform duration-300 ease-out",
                     open ? "translate-x-0" : "-translate-x-full",
                     "md:static md:z-auto md:translate-x-0 md:bg-transparent md:shadow-none md:transition-none shrink-0",
                 )}

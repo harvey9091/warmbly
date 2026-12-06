@@ -37,7 +37,6 @@ import { useRouteKey } from "@/hooks/useRouteKey";
 import { useScrollMemory, type ScrollStore } from "@/hooks/useScrollMemory";
 import { RouteFallback } from "./RouteStates";
 import { rememberView } from "@/lib/agencyView";
-import { useAppStore } from "@/stores";
 
 
 // Overlays closed on first paint, so the frame does not wait on their code.
@@ -65,49 +64,6 @@ export function AppShell() {
     // Close the drawer whenever the route changes (tapping a nav link).
     useEffect(() => setNavOpen(false), [pathname]);
     useEffect(() => rememberView("workspace"), []);
-
-    // Apply glassmorphism theme globally
-    const glassBackground = useAppStore((state) => state.glassBackground);
-    const glassmorphismEnabled = useAppStore((state) => state.glassmorphismEnabled);
-    const glassBlurLevel = useAppStore((state) => state.glassBlurLevel);
-    const glassTransparency = useAppStore((state) => state.glassTransparency);
-    useEffect(() => {
-        const root = document.documentElement;
-
-        // Toggle glassmorphism class and set CSS variables
-        const html = document.querySelector('html');
-        if (!html) return;
-        
-        if (glassmorphismEnabled && glassBackground) {
-            html.classList.add('glassmorphism');
-        } else {
-            html.classList.remove('glassmorphism');
-        }
-
-        // Set backdrop filter
-        html.style.setProperty('--glass-backdrop-filter', `blur(${glassBlurLevel}px)`);
-        html.style.setProperty('--glass-backdrop-filter-light', `blur(${glassBlurLevel}px)`);
-        html.style.setProperty('--glass-backdrop-filter-dark', `blur(${glassBlurLevel + 4}px)`);
-
-        // Set transparency (0–100 → 0.0–1.0)
-        const alpha = glassTransparency / 100;
-        
-        html.style.setProperty('--glass-background', `rgba(255, 255, 255, ${alpha})`);
-        html.style.setProperty('--glass-card', `rgba(255, 255, 255, ${alpha * 0.9})`);
-        html.style.setProperty('--glass-popover', `rgba(255, 255, 255, ${alpha * 0.85})`);
-        html.style.setProperty('--glass-border', `rgba(255, 255, 255, ${alpha * 0.2})`);
-        html.style.setProperty('--glass-input', `rgba(255, 255, 255, ${alpha * 0.7})`);
-        html.style.setProperty('--glass-ring', `rgba(255, 255, 255, ${alpha * 0.4})`);
-        html.style.setProperty('--glass-shadow', `rgba(0, 0, 0, ${0.1 * alpha})`);
-
-        // Set background classes
-        html.classList.remove('glass-bg-1', 'glass-bg-2');
-        if (glassmorphismEnabled && glassBackground === 'bg1') {
-            html.classList.add('glass-bg-1');
-        } else if (glassmorphismEnabled && glassBackground === 'bg2') {
-            html.classList.add('glass-bg-2');
-        }
-    }, [glassBackground, glassmorphismEnabled, glassBlurLevel, glassTransparency]);
 
     // The page content's scroll container, anchor for the global cursor layer.
     const scrollRef = useRef<HTMLDivElement>(null);
@@ -145,7 +101,7 @@ export function AppShell() {
                         corner is softened (rounded-tl-2xl) only on >=md, where
                         the sidebar sits beside it; on mobile the panel is
                         full-bleed with just a top hairline. */}
-                    <main className="wb-panel flex-1 min-w-0 glass-card border-t border-slate-200/70 md:rounded-tl-2xl md:border-l">
+                    <main className="wb-panel flex-1 min-w-0 bg-white overflow-hidden border-t border-slate-200/70 md:rounded-tl-2xl md:border-l">
                         {/* Dark theme only: a soft light from the top edge, laid over every page whatever it paints. */}
                         <div aria-hidden className="pointer-events-none relative z-20 hidden h-0 dark:block">
                             <div className="wb-panel-light absolute inset-x-0 top-0 h-[420px]" />

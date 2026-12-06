@@ -42,7 +42,7 @@ export function Page({ children, className }: {
     width?: "default" | "wide" | "full";
 }) {
     return (
-        <div className={cn("flex flex-col min-h-full bg-white", className)}>
+        <div className={cn("wb-page flex flex-col min-h-full bg-white", className)}>
             {children}
         </div>
     );

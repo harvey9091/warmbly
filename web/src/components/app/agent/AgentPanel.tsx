@@ -719,7 +719,7 @@ export default function AgentPanel() {
                         : ({ "--agent-w": `${dockedWidth}px` } as React.CSSProperties)
                 }
                 className={cn(
-                    "fixed z-50 bg-white flex",
+                    "wb-agent-panel fixed z-50 bg-white flex",
                     isFloat
                         ? "rounded-xl border border-slate-200 shadow-2xl overflow-hidden"
                         : cn(

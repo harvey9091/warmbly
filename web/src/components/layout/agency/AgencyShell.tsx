@@ -10,7 +10,7 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Outlet, useLocation } from "@tanstack/react-router";
-import { SkyChrome } from "../SkyChrome";
+import { GlassBackground } from "../GlassBackground";
 import { RouteBoundary } from "../ErrorBoundary";
 import { RouteFallback } from "../RouteStates";
 import { EmptyBlock, Page, PageTopbar } from "../Page";
@@ -45,7 +45,7 @@ export function AgencyShell() {
 
     return (
         <div className="fixed inset-0 flex flex-col">
-            <SkyChrome />
+            <GlassBackground />
             <div className="relative z-10 flex flex-col h-full">
                 <AgencyHeader agency={agency} agencies={agencies} onMenu={agency ? () => setNavOpen(true) : undefined} />
                 <div className="flex-1 flex min-h-0">

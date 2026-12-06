@@ -1,26 +1,31 @@
-import { useEffect } from 'react';
-import { useAppStore } from '@/stores';
+import { useEffect } from "react";
+import { applyGlassmorphism, clearGlassmorphism } from "@/lib/theme";
+import { useAppStore } from "@/stores";
+import { SkyChrome } from "./SkyChrome";
 
 export function GlassBackground() {
-    const glassBackground = useAppStore((state) => state.glassBackground);
     const glassmorphismEnabled = useAppStore((state) => state.glassmorphismEnabled);
+    const glassBackground = useAppStore((state) => state.glassBackground);
+    const glassBlurLevel = useAppStore((state) => state.glassBlurLevel);
+    const glassTransparency = useAppStore((state) => state.glassTransparency);
 
     useEffect(() => {
-        const html = document.querySelector('html');
-        if (!html) return;
-        
-        // Toggle background classes on html element
-        html.classList.remove('glass-bg-1', 'glass-bg-2');
-        if (glassmorphismEnabled && glassBackground === 'bg1') {
-            html.classList.add('glass-bg-1');
-        } else if (glassmorphismEnabled && glassBackground === 'bg2') {
-            html.classList.add('glass-bg-2');
-        }
-    }, [glassBackground, glassmorphismEnabled]);
+        applyGlassmorphism({
+            enabled: glassmorphismEnabled,
+            background: glassBackground,
+            blurLevel: glassBlurLevel,
+            transparency: glassTransparency,
+        });
+    }, [glassmorphismEnabled, glassBackground, glassBlurLevel, glassTransparency]);
 
-    if (!glassmorphismEnabled || !glassBackground) return null;
+    useEffect(() => () => clearGlassmorphism(), []);
+
+    if (!glassmorphismEnabled) return <SkyChrome />;
 
     return (
-        <div className="fixed inset-0 z-0 pointer-events-none" />
+        <div aria-hidden className="fixed inset-0 z-0 pointer-events-none">
+            <div className={glassBackground === "bg2" ? "absolute inset-0 glass-bg-2" : "absolute inset-0 glass-bg-1"} />
+            <div className="hidden dark:block absolute inset-0 bg-[#070a12]/48" />
+        </div>
     );
 }
